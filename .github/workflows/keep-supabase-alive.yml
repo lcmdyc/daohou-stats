@@ -1,0 +1,25 @@
+name: Keep Supabase Alive
+
+on:
+  schedule:
+    - cron: '0 2 * * 0,3'   # 每周日、周三 UTC 02:00(北京时间 10:00)
+  workflow_dispatch:
+
+jobs:
+  ping-supabase:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Query daohou_leaderboard
+        run: |
+          code=$(curl -s -o /tmp/resp.json -w "%{http_code}" \
+            "${{ secrets.SUPABASE_URL }}/rest/v1/daohou_leaderboard?select=id&limit=1" \
+            -H "apikey: ${{ secrets.SUPABASE_ANON_KEY }}" \
+            -H "Authorization: Bearer ${{ secrets.SUPABASE_ANON_KEY }}")
+          echo "HTTP status: $code"
+          cat /tmp/resp.json
+          if [ "$code" -eq 200 ]; then
+            echo "Supabase is alive."
+          else
+            echo "Query failed."
+            exit 1
+          fi
